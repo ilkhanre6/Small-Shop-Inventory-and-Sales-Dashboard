@@ -7,7 +7,7 @@ app = Flask(__name__)
 
 @app.route("/")
 def index():
-    return "SE307-16 Small-Shop Dashboard is running"
+    return "SE307-16 Shop Dashboard is running"
 
 
 if __name__ == "__main__":
