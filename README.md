@@ -1,6 +1,6 @@
 # SE307-16 Small-Shop Inventory and Sales Dashboard
 
-A full-stack Flask and SQLite web application designed to help small retail shops manage inventory levels, record daily sales, forecast future product demand, and coordinate supplier restocking orders from a single dashboard.
+A full-stack Flask and SQLite web application designed to help small retail shops manage inventory levels, record daily sales, forecast future product demand, visualize performance, and coordinate supplier restocking orders from a single dashboard.
 
 ## Team Members
 
@@ -12,8 +12,9 @@ A full-stack Flask and SQLite web application designed to help small retail shop
 
 ## Key Features
 
-- **Inventory Management:** Manage product categories, unit pricing, stock quantities, and low-stock threshold alerts.
+- **Inventory Management:** Manage product categories, unit costs, selling prices, stock quantities, and low-stock threshold alerts.
 - **Sales Tracking & Forecasting:** Record sales transactions, summarize daily, weekly, and monthly revenue, and generate demand forecasts using moving averages and linear regression.
+- **Dashboard Charts & Excel Export:** Visualize sales and stock trends with `matplotlib` charts and export reports to Excel (`.xlsx`) using `openpyxl`.
 - **Supplier & Order Management:** Track suppliers with lead times, create and update restocking orders, automatically replenish stock upon delivery, and suggest orders based on low stock and demand forecasts.
 
 ## Tech Stack
