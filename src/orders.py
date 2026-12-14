@@ -19,3 +19,4 @@ def update_order_status(order_id, status):
 def suggest_orders():
     """Suggest orders from low stock and the forecasts table."""
     pass
+
