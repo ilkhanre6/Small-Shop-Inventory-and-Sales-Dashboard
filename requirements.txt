@@ -1,0 +1,7 @@
+flask
+pandas
+matplotlib
+openpyxl
+scikit-learn
+pytest
+jupyter
