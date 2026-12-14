@@ -30,4 +30,23 @@ CREATE TABLE IF NOT EXISTS forecasts (
     predicted_qty REAL NOT NULL,
     method        TEXT NOT NULL,          -- 'moving_average' or 'linear_regression'
     created_at    TEXT NOT NULL DEFAULT (datetime('now'))
+); 
+
+CREATE TABLE IF NOT EXISTS suppliers (
+    id             INTEGER PRIMARY KEY AUTOINCREMENT,
+    name           TEXT NOT NULL,
+    email          TEXT,                   -- fake address ending in .example
+    category_id    INTEGER REFERENCES categories(id),
+    lead_time_days INTEGER NOT NULL DEFAULT 3
+);
+
+CREATE TABLE IF NOT EXISTS orders (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    product_id    INTEGER NOT NULL REFERENCES products(id),
+    supplier_id   INTEGER NOT NULL REFERENCES suppliers(id),
+    quantity      INTEGER NOT NULL CHECK (quantity > 0),
+    status        TEXT NOT NULL DEFAULT 'pending'
+                  CHECK (status IN ('pending', 'shipped', 'received', 'cancelled')),
+    order_date    TEXT NOT NULL,
+    received_date TEXT
 );
