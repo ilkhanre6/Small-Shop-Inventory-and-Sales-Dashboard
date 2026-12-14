@@ -12,10 +12,10 @@ def create_order(product_id, supplier_id, quantity):
 
 
 def update_order_status(order_id, status):
-    """When status becomes 'teslim_alindi', calls update_stock(product_id, +quantity)."""
+    """When status becomes 'received', call update_stock(product_id, +quantity)."""
     pass
 
 
 def suggest_orders():
-    """Generates restocking order suggestions from low stock and forecasts."""
+    """Suggest orders from low stock and the forecasts table."""
     pass
