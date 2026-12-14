@@ -14,5 +14,3 @@ def test_init_db_creates_all_tables(tmp_path, monkeypatch):
 
     names = {row[0] for row in rows}
     assert {"categories", "products", "sales", "forecasts", "suppliers", "orders"} <= names
-
-    
