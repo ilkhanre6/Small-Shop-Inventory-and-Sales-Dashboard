@@ -1,0 +1,7 @@
+.venv/
+_pycache_/
+*.pyc
+data/*.db
+.ipynb_checkpoints/
+.DS_Store
+.vscode
