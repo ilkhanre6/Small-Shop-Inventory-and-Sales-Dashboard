@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Forecast{% endblock %}
+{% block content %}
+<h1>Sales forecast</h1>
+{# we use a GET form here so choosing a product updates the URL to ?product_id=... and stays shareable #}
+<form method="get" action="/forecast">
+    <select name="product_id">
+        {% for p in products %}
+        {# keep the currently selected product highlighted after the page reloads #}
+        <option value="{{ p.id }}" {{ "selected" if p.id == product_id else "" }}>{{ p.name }}</option>
+        {% endfor %}
+    </select>
+    <button>Show forecast</button>
+</form>
+{# compare both methods using their 14-day backtest MAE #}
+<p>
+    Average miss over the last 14 days (MAE, units per day):
+    moving average <strong>{{ errors.moving_average }}</strong>,
+    linear regression <strong>{{ errors.linear_regression }}</strong>.
+</p>
+{# ?v={{ stamp }} stops the browser from showing an old cached chart image #}
+<img class="chart" src="/static/charts/forecast.png?v={{ stamp }}" alt="Forecast vs actual sales">
+<h2>Next 14 days</h2>
+{# show our 14-day predictions for both methods side by side #}
+<table>
+    <tr>
+        <th>Date</th>
+        <th>Moving average</th>
+        <th>Linear regression</th>
+    </tr>
+    {% for d in days %}
+    <tr>
+        <td>{{ d.forecast_date }}</td>
+        <td>{{ d.moving_average }}</td>
+        <td>{{ d.linear_regression }}</td>
+    </tr>
+    {% endfor %}
+</table>
+{% endblock %}

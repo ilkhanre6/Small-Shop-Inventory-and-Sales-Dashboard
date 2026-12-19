@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Sales{% endblock %}
+{% block content %}
+<h1>Sales</h1>
+<div class="box">
+    <h2>New sale</h2>
+    {# POST form because adding a sale changes our database #}
+    <form method="post" action="/sales/add">
+        <select name="product_id">
+            {# show price and current stock in each option so we know what's available #}
+            {% for p in products %}
+            <option value="{{ p.id }}">{{ p.name }} ({{ p.unit_price }} TL, {{ p.stock_qty }} in stock)</option>
+            {% endfor %}
+        </select>
+        <input name="quantity" type="number" min="1" value="1" required>
+        <input name="sale_date" type="date" value="{{ today }}" required>
+        <button>Save sale</button>
+    </form>
+</div>
+<h2>Latest 50 sales</h2>
+{# display the 50 most recent sales passed from our /sales route #}
+<table>
+    <tr>
+        <th>Date</th>
+        <th>Product</th>
+        <th>Quantity</th>
+        <th>Unit price (TL)</th>
+        <th>Revenue (TL)</th>
+    </tr>
+    {% for s in sales %}
+    <tr>
+        <td>{{ s.sale_date }}</td>
+        <td>{{ s.product }}</td>
+        <td>{{ s.quantity }}</td>
+        <td>{{ s.unit_price }}</td>
+        <td>{{ s.revenue }}</td>
+    </tr>
+    {% endfor %}
+</table>
+{% endblock %}
