@@ -27,7 +27,10 @@ def main():
     from src.sales import seed_sales
     seed_sales()  # adds 120 days of fake sales for our project without touching stock
 
-    # Meryem: add sample suppliers and orders (to be added)
+    # Meryem: add sample suppliers and orders
+    from src.orders import seed_suppliers_and_orders
+    seed_suppliers_and_orders()
+        
 
     print("Database ready.")
 
