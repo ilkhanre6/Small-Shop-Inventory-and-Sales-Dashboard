@@ -1,9 +1,11 @@
 # our supplier and order functions (Meryem)
 import os
 import matplotlib.pyplot as plt
+import numpy as np
 import pandas as pd
 
 from src.db import run_command, run_query
+from src.sales import daily_sales_rate
 from src.stock import list_categories, list_products, update_stock
 
 STATUSES = ["pending", "shipped", "received", "cancelled"]
@@ -86,9 +88,40 @@ def update_order_status(order_id, status):
         run_command("UPDATE orders SET status = ? WHERE id = ?", (status, order_id))
 
 
-def suggest_orders():
-    # we will fill this later using our low stock products and forecasts table
-    pass
+def suggest_orders(days_to_cover=30):
+    # we find which of our products to order and how many before they run out
+    q = """
+    SELECT p.id, p.name, p.stock_qty, p.min_stock,
+           s.id AS supplier_id, s.name AS supplier, s.lead_time_days
+    FROM products p
+    JOIN suppliers s ON s.category_id = p.category_id
+    """
+    products = run_query(q)
+    rate = daily_sales_rate().set_index("product_id")["per_day"]
+    products["per_day"] = products["id"].map(rate).fillna(0)
+
+    # stock we need to keep selling until our new order arrives, plus our minimum
+    products["reorder_point"] = (products["min_stock"]
+                                 + products["per_day"] * products["lead_time_days"]).round()
+
+    # we skip products that already have an order on the way to us
+    on_the_way = run_query("SELECT product_id FROM orders WHERE status = 'pending' OR status = 'shipped'")
+    waiting = products["id"].isin(on_the_way["product_id"])
+
+    need = products[(products["stock_qty"] <= products["reorder_point"]) & ~waiting].copy()
+    # we order enough for days_to_cover days of sales plus our minimum, minus what we still have
+    need["suggested_qty"] = np.ceil(need["per_day"] * days_to_cover
+                                    + need["min_stock"] - need["stock_qty"]).astype(int)
+    columns = ["id", "name", "supplier_id", "supplier", "stock_qty", "reorder_point", "per_day", "suggested_qty"]
+    return need[columns].sort_values("suggested_qty", ascending=False).reset_index(drop=True)
+
+
+def create_suggested_orders(order_date):
+    # we turn each of our suggestions into a pending order
+    need = suggest_orders()
+    for i, row in need.iterrows():
+        create_order(int(row["id"]), int(row["supplier_id"]), int(row["suggested_qty"]), order_date)
+    return len(need)
 
 
 def seed_suppliers_and_orders():
