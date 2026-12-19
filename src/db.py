@@ -37,16 +37,13 @@ def run_query(q, params=()):
     con.close()
     return df
 
-
 def run_command(q, params=()):
-    # Use this for INSERT, UPDATE, or DELETE queries that change the database
+    # for INSERT, UPDATE and DELETE: saves the change and gives back the new id
     con = get_connection()
-    cur = con.execute(q, params)
-
-    # Save our changes to the file (without commit, nothing gets saved)
-    con.commit()
-
-    # Get the auto-generated ID of the row we just added (handy after an INSERT)
-    new_id = cur.lastrowid
-    con.close()
-    return new_id
+    try:
+        cur = con.execute(q, params)
+        con.commit()
+        return cur.lastrowid
+    finally:
+        # close even when the command fails, otherwise the database stays locked
+        con.close()

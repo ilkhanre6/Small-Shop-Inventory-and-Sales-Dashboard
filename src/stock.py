@@ -208,3 +208,26 @@ def chart_top_sellers(path="static/charts/top_sellers.png"):
     plt.close(fig)
     return fig 
 
+def update_product(product_id, unit_price, min_stock):
+    # Update the selling price and minimum stock threshold for a specific product by its ID
+    q = "UPDATE products SET unit_price = ?, min_stock = ? WHERE id = ?"
+    run_command(q, (unit_price, min_stock, product_id))
+
+
+def delete_product(product_id):
+    # Check if this product is already linked to any past sales or supplier orders
+    # We don't delete products that are in use, so we don't break historical records or foreign keys
+    q = """
+    SELECT (SELECT COUNT(*) FROM sales WHERE product_id = ?)
+         + (SELECT COUNT(*) FROM orders WHERE product_id = ?) AS used
+    """
+    # Grab the total count from the first row of the DataFrame; if it's more than 0, cancel the deletion
+    if run_query(q, (product_id, product_id)).loc[0, "used"] > 0:
+        return False
+
+    # Remove any forecast rows for this product first (to avoid foreign key constraint errors)
+    run_command("DELETE FROM forecasts WHERE product_id = ?", (product_id,))
+
+    # Now it's safe to delete the product itself from the products table
+    run_command("DELETE FROM products WHERE id = ?", (product_id,))
+    return True
