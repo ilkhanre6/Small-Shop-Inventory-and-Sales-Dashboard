@@ -21,10 +21,12 @@ app = Flask(__name__)
 # Using a simple hardcoded key is fine for our local class project
 app.secret_key = "se307-16-dev"
 
-# --- Team routes (to be added below) ---
+# --- Team routes  ---
 # Mihrimah: product and stock management pages
 
 # Selinay: sales history and forecasting pages
+from src.web_sales import sales_pages  # brings in our /sales and /forecast routes
+app.register_blueprint(sales_pages)  # plugs our blueprint into the main Flask app
 
 # Meryem: supplier and purchase order pages
 
