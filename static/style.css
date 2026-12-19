@@ -1,0 +1,161 @@
+/* shared style we use across all our pages, matching our dark purple charts */
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f5f3fa;
+    color: #1f1b2e;
+}
+
+nav {
+    background: #4c1d95;
+    padding: 12px 24px;
+}
+
+nav a {
+    color: white;
+    text-decoration: none;
+    margin-right: 18px;
+}
+
+nav a:hover {
+    text-decoration: underline;
+}
+
+nav .brand {
+    color: white;
+    font-weight: bold;
+    margin-right: 32px;
+}
+
+main {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 24px;
+}
+
+h1, h2 {
+    color: #4c1d95;
+}
+
+/* styles for the four summary cards we show at the top of our dashboard */
+.cards {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.card {
+    flex: 1;
+    background: white;
+    border-radius: 8px;
+    padding: 16px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.card .number {
+    display: block;
+    font-size: 28px;
+    font-weight: bold;
+    color: #4c1d95;
+}
+
+/* our low stock alert box and the short flash messages we show after submitting a form */
+.alert {
+    background: #fde68a;
+    border-left: 6px solid #f59e0b;
+    padding: 12px 16px;
+    margin-bottom: 24px;
+}
+
+.flash {
+    background: #ede9fe;
+    border-left: 6px solid #4c1d95;
+    padding: 10px 16px;
+}
+
+/* shared styles for our tables */
+table {
+    width: 100%;
+    border-collapse: collapse;
+    background: white;
+    margin-bottom: 24px;
+}
+
+th, td {
+    padding: 8px 10px;
+    border-bottom: 1px solid #e5e1ef;
+    text-align: left;
+}
+
+th {
+    background: #ede9fe;
+}
+
+tr.low td {
+    background: #fde68a;
+}
+
+/* styles for our forms and buttons */
+form.inline {
+    display: inline;
+}
+
+input, select {
+    padding: 6px;
+    border: 1px solid #c4b5fd;
+    border-radius: 4px;
+}
+
+button {
+    background: #4c1d95;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    padding: 7px 14px;
+    cursor: pointer;
+}
+
+button.danger {
+    background: #b91c1c;
+}
+
+/* link we style like a button, like our "Download Excel report" link */
+a.button {
+    display: inline-block;
+    background: #4c1d95;
+    color: white;
+    border-radius: 4px;
+    padding: 7px 14px;
+    text-decoration: none;
+}
+
+input[type="number"] {
+    width: 80px;
+}
+
+.box {
+    background: white;
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 24px;
+}
+
+/* layout for our dashboard charts, showing two per row */
+.charts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+}
+
+img.chart {
+    max-width: 100%;
+    background: white;
+    border-radius: 8px;
+    margin-bottom: 24px;
+}
+
+/* keeps a single chart on our pages from filling the whole screen */
+main > img.chart {
+    display: block;
+    max-width: 820px;
+}
