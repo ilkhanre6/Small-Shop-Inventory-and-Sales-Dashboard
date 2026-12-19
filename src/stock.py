@@ -1,4 +1,6 @@
 # Mihrimah's module: handles categories, products, stock updates, and initial sample data
+import os
+import matplotlib.pyplot as plt
 import numpy as np
 from src.db import run_command, run_query
 
@@ -144,3 +146,65 @@ def top_sellers(n=10):
 
     # Turn "name" back from an index into a normal column so the DataFrame is clean and easy to use
     return totals.reset_index()
+
+def chart_stock_levels(path="static/charts/stock_levels.png"):
+    # Create a horizontal bar chart showing each product's current stock vs. its minimum stock level
+    # Sort by stock_qty ascending so the lowest-stock items appear at the bottom (or top depending on view) cleanly
+    status = stock_status().sort_values("stock_qty")
+
+    # Color each bar: purple (#4C1D95) if stock is "ok", orange (#F59E0B) if it is "low" or "out"
+    colors = np.where(status["status"] == "ok", "#4C1D95", "#F59E0B")
+
+    # Set up the figure size (width=8, height=7 inches) so all product names have room to breathe
+    fig, ax = plt.subplots(figsize=(8, 7))
+
+    # Draw horizontal bars for current stock quantities
+    ax.barh(status["name"], status["stock_qty"], color=colors)
+
+    # Overlay black diamond markers ("D") to show where each product's minimum stock threshold is
+    ax.scatter(status["min_stock"], status["name"], marker="D", s=30,
+               color="black", edgecolors="white", label="minimum stock")
+
+    # Add chart title, axis labels, start x-axis at 0, and show the legend for the diamond markers
+    ax.set_title("Stock level of every product (orange = below minimum)")
+    ax.set_xlabel("units in stock")
+    ax.set_ylabel("product")
+    ax.set_xlim(0, None)
+    ax.legend(loc="lower right")
+
+    # Make sure the output folder (static/charts) exists before saving the PNG
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+
+    # Save the chart with crisp resolution (dpi=150) and trim extra whitespace (bbox_inches="tight")
+    fig.savefig(path, dpi=150, bbox_inches="tight")
+
+    # Close the figure to free up memory (important when generating multiple charts)
+    plt.close(fig)
+    return fig
+
+
+def chart_top_sellers(path="static/charts/top_sellers.png"):
+    # Create a horizontal bar chart of the top 10 best-selling products
+    # Sort ascending so that barh() places the #1 best seller at the very top of the chart
+    top = top_sellers(10).sort_values("quantity")
+
+    fig, ax = plt.subplots(figsize=(8, 4.5))
+    ax.barh(top["name"], top["quantity"], color="#4C1D95")
+
+    # Write the exact unit count right next to the end of each bar so the reader doesn't have to guess
+    for i, qty in enumerate(top["quantity"]):
+        ax.text(qty + 2, i, str(qty), va="center")
+
+    ax.set_title("Top 10 products by units sold (Aug 15 - Dec 12, 2026)")
+    ax.set_xlabel("units sold")
+    ax.set_ylabel("product")
+
+    # Add 12% extra space on the right side of the x-axis so the number labels don't get cut off
+    ax.set_xlim(0, top["quantity"].max() * 1.12)
+
+    # Create the folder if it's missing, save the chart as a PNG, and close the figure to save memory
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    fig.savefig(path, dpi=150, bbox_inches="tight")
+    plt.close(fig)
+    return fig 
+

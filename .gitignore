@@ -5,3 +5,4 @@ data/*.db
 .ipynb_checkpoints/
 .DS_Store
 .vscode
+static/charts/
