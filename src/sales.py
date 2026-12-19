@@ -3,6 +3,8 @@ import os
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from sklearn.linear_model import LinearRegression
+from sklearn.metrics import mean_absolute_error
 from src.db import get_connection, run_command, run_query
 from src.stock import list_products, update_stock
 
@@ -57,9 +59,80 @@ def daily_sales_rate():
     return rate.reset_index(name="per_day")
 
 
+def daily_sales(product_id):
+    # we turn one product's sales into a daily series and fill days with no sales as 0
+    sales = list_sales()
+    all_days = pd.date_range(sales["sale_date"].min(), sales["sale_date"].max(), freq="D")
+    one = sales[sales["product_id"] == product_id]
+    daily = one.groupby("sale_date")["quantity"].sum()
+    # convert string dates to datetime so they match all_days when we reindex
+    daily.index = pd.to_datetime(daily.index)
+    # days missing from the table really had 0 sales, so filling with 0 is right here
+    return daily.reindex(all_days, fill_value=0)
+
+
+def moving_average_forecast(daily, days):
+    # simple baseline: we use the average of the last 7 days for every future day
+    return [daily.tail(7).mean()] * days
+
+
+def regression_forecast(daily, days):
+    # we fit a linear regression using day number (trend) and whether it's a weekend (0 or 1)
+    X = pd.DataFrame({"day": range(len(daily)),
+                      "weekend": (daily.index.dayofweek >= 5).astype(int)})
+    model = LinearRegression()
+    model.fit(X, daily.values)
+    future_dates = pd.date_range(daily.index[-1] + pd.Timedelta(days=1),
+                                 periods=days, freq="D")
+    future = pd.DataFrame({"day": range(len(daily), len(daily) + days),
+                           "weekend": (future_dates.dayofweek >= 5).astype(int)})
+    # clip at 0 because we can't predict negative sales
+    return model.predict(future).clip(0)
+
+
 def forecast(product_id, days=14):
-    # we'll add our forecasting code here later (14 days ahead by default)
-    pass
+    # we forecast the next `days` days with both methods and save them in our forecasts table
+    daily = daily_sales(product_id)
+    dates = pd.date_range(daily.index[-1] + pd.Timedelta(days=1),
+                          periods=days, freq="D")
+    result = pd.DataFrame({
+        "forecast_date": dates.strftime("%Y-%m-%d"),
+        "moving_average": moving_average_forecast(daily, days),
+        "linear_regression": regression_forecast(daily, days),
+    }).round(2)
+    # melt turns our wide table into one row per date and method to match our schema
+    rows = result.melt(id_vars="forecast_date", var_name="method",
+                       value_name="predicted_qty")
+    rows["product_id"] = product_id
+    # remove old forecasts for this product first so re-running doesn't duplicate rows
+    run_command("DELETE FROM forecasts WHERE product_id = ?", (product_id,))
+    con = get_connection()
+    rows.to_sql("forecasts", con, if_exists="append", index=False)
+    con.close()
+    return result
+
+
+def backtest(product_id, test_days=14):
+    # we hold out the last test_days days and predict them from earlier sales to compare
+    # splitting by time instead of randomly because we predict the future from the past
+    daily = daily_sales(product_id)
+    train = daily.iloc[:-test_days]
+    test = daily.iloc[-test_days:]
+    return pd.DataFrame({
+        "date": test.index,
+        "actual": test.values,
+        "moving_average": moving_average_forecast(train, test_days),
+        "linear_regression": regression_forecast(train, test_days),
+    })
+
+
+def forecast_errors(product_id, test_days=14):
+    # we measure each method's average miss per day using MAE
+    result = backtest(product_id, test_days)
+    return {
+        "moving_average": round(mean_absolute_error(result["actual"], result["moving_average"]), 2),
+        "linear_regression": round(mean_absolute_error(result["actual"], result["linear_regression"]), 2),
+    }
 
 
 def seed_sales():
@@ -138,3 +211,38 @@ def chart_sales_trend(path="static/charts/sales_trend.png"):
     plt.close(fig)
     # we close the figure and return it, so our Colab notebook shows it only once
     return fig    
+
+def chart_forecast(product_id=8, path="static/charts/forecast.png"):
+    # we plot the last 6 weeks of real sales plus both methods' guesses for the final 14 days
+    daily = daily_sales(product_id)
+    result = backtest(product_id)
+    errors = forecast_errors(product_id)
+    products = list_products()
+    name = products[products["id"] == product_id]["name"].iloc[0]
+    recent = daily.tail(42)  # 42 days = last 6 weeks
+    fig, ax = plt.subplots(figsize=(9, 4))
+    ax.plot(recent.index, recent.values, color="#8892A4", marker="o",
+            markersize=3, label="actual")
+    ax.plot(result["date"], result["moving_average"], color="#F59E0B",
+            linewidth=2,
+            label=f"moving average (MAE {errors['moving_average']})")
+    ax.plot(result["date"], result["linear_regression"], color="#4C1D95",
+            linewidth=2,
+            label=f"linear regression (MAE {errors['linear_regression']})")
+    # dashed line marks where our 14-day test window starts
+    ax.axvline(result["date"].iloc[0], color="black", linestyle="--",
+               linewidth=1)
+    ax.set_title(f"{name}: forecast vs actual sales in the last 14 days")
+    ax.set_xlabel("date")
+    ax.set_ylabel("units sold per day")
+    # leave extra room at the top so the legend doesn't hide our lines
+    ax.set_ylim(0, recent.max() + 2.5)
+    ax.grid(alpha=0.3)
+    ax.legend(loc="upper center", ncol=3)
+    fig.autofmt_xdate()
+    # make sure static/charts/ exists, save the PNG, then close the figure
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    fig.savefig(path, dpi=150, bbox_inches="tight")
+    plt.close(fig)
+    # return fig so our Colab notebook can display it directly
+    return fig
