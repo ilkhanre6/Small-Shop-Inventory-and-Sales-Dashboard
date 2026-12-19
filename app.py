@@ -31,6 +31,8 @@ from src.web_sales import sales_pages  # brings in our /sales and /forecast rout
 app.register_blueprint(sales_pages)  # plugs our blueprint into the main Flask app
 
 # Meryem: supplier and purchase order pages
+from src.web_orders import order_pages
+app.register_blueprint(order_pages)
 
 
 @app.route("/")

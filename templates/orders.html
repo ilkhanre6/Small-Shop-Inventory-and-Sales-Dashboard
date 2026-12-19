@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Orders{% endblock %}
+
+{% block content %}
+<h1>Supplier orders</h1>
+
+<div class="box">
+    <h2>Suggested orders</h2>
+    {% if suggestions %}
+    <table>
+        <tr><th>Product</th><th>Supplier</th><th>Stock</th><th>Reorder point</th><th>Sold per day</th><th>Suggested quantity</th></tr>
+        {% for s in suggestions %}
+        <tr>
+            <td>{{ s.name }}</td>
+            <td>{{ s.supplier }}</td>
+            <td>{{ s.stock_qty }}</td>
+            <td>{{ s.reorder_point }}</td>
+            <td>{{ s.per_day }}</td>
+            <td>{{ s.suggested_qty }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+    <form method="post" action="/orders/suggested">
+        <button>Create these orders</button>
+    </form>
+    {% else %}
+    <p>Nothing to order right now.</p>
+    {% endif %}
+</div>
+
+<img class="chart" src="/static/charts/order_status.png?v={{ stamp }}" alt="Supplier orders by status">
+
+<h2>All orders</h2>
+<table>
+    <tr><th>#</th><th>Ordered</th><th>Product</th><th>Supplier</th><th>Quantity</th><th>Status</th><th>Received</th></tr>
+    {% for o in orders %}
+    <tr>
+        <td>{{ o.id }}</td>
+        <td>{{ o.order_date }}</td>
+        <td>{{ o.product }}</td>
+        <td>{{ o.supplier }}</td>
+        <td>{{ o.quantity }}</td>
+        <td>
+            {# received and cancelled orders are already done, so we only let open orders change #}
+            {% if o.status == "pending" or o.status == "shipped" %}
+            <form class="inline" method="post" action="/orders/{{ o.id }}/status">
+                <select name="status">
+                    {% for st in statuses %}
+                    <option value="{{ st }}" {{ "selected" if st == o.status else "" }}>{{ st }}</option>
+                    {% endfor %}
+                </select>
+                <button>Save</button>
+            </form>
+            {% else %}
+            {{ o.status }}
+            {% endif %}
+        </td>
+        <td>{{ o.received_date }}</td>
+    </tr>
+    {% endfor %}
+</table>
+{% endblock %}
