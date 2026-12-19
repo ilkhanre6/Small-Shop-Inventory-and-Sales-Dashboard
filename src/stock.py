@@ -1,4 +1,5 @@
 # Mihrimah's module: handles categories, products, stock updates, and initial sample data
+import numpy as np
 from src.db import run_command, run_query
 
 # Sample product list used to populate the database when running seed.py
@@ -75,7 +76,7 @@ def update_stock(product_id, change):
 
 
 def low_stock_products():
-    # Load all products into a DataFrame and filter out the ones where stock dropped below min_stock
+       # Load all products into a DataFrame and keep only the ones where stock dropped below min_stock
     products = list_products()
     low = products[products["stock_qty"] < products["min_stock"]]
 
@@ -95,3 +96,51 @@ def seed_categories_and_products():
     # Step 2: Unpack each product tuple and insert it into the products table using its saved category ID
     for category, name, unit_cost, unit_price, stock_qty, min_stock in PRODUCTS:
         add_product(name, category_ids[category], unit_cost, unit_price, stock_qty, min_stock)
+
+
+def stock_status():
+    # Get all products as a DataFrame and calculate their total stock value and status label
+    products = list_products()
+
+    # Calculate how much money is currently sitting on the shelf for each product
+    products["stock_value"] = products["stock_qty"] * products["unit_cost"]
+
+    # Assign a status word to each product using nested np.where (works like an if-elif-else for the whole column):
+    # "out" if stock is 0, "low" if stock is below min_stock, otherwise "ok"
+    products["status"] = np.where(products["stock_qty"] == 0, "out",
+                         np.where(products["stock_qty"] < products["min_stock"], "low", "ok"))
+
+    # Return only the columns we need for the stock report
+    return products[["id", "name", "category", "stock_qty", "min_stock", "stock_value", "status"]]
+
+
+def low_stock_messages():
+    # Build a list of short warning messages (one per low-stock item) to show in the dashboard alert box
+    low = low_stock_products()
+    messages = []
+
+    # Loop through each row of the low-stock DataFrame (i = row index, p = row data)
+    for i, p in low.iterrows():
+        messages.append(f"{p['name']}: {p['stock_qty']} left (minimum {p['min_stock']})")
+
+    return messages
+
+
+def top_sellers(n=10):
+    # Find the top 'n' best-selling products (default is 10) based on total units sold, along with their revenue
+    # Join sales (s) with products (p) to get the product name and calculate revenue per sale row
+    q = """
+    SELECT p.name, s.quantity, s.quantity * s.unit_price AS revenue
+    FROM sales s
+    JOIN products p ON p.id = s.product_id
+    """
+    sales = run_query(q)
+
+    # Group all sales by product name and add up total quantity sold and total revenue for each product
+    totals = sales.groupby("name")[["quantity", "revenue"]].sum()
+
+    # Sort from highest quantity sold to lowest, and keep only the top 'n' rows
+    totals = totals.sort_values("quantity", ascending=False).head(n)
+
+    # Turn "name" back from an index into a normal column so the DataFrame is clean and easy to use
+    return totals.reset_index()
