@@ -116,3 +116,29 @@ def seed_suppliers_and_orders():
         """
         run_command(q, (int(product["id"]), int(supplier["id"]), quantity, status,
                         order_date, received_date))
+
+
+def revenue_by_category():
+    # we calculate how much revenue each of our categories brought in and its share of our total
+    q = """
+    SELECT c.name AS category, s.quantity * s.unit_price AS revenue
+    FROM sales s
+    JOIN products p ON p.id = s.product_id
+    JOIN categories c ON c.id = p.category_id
+    """
+    sales = run_query(q)
+    summary = sales.groupby("category")["revenue"].sum().sort_values(ascending=False)
+    summary = summary.reset_index()
+    summary["share"] = (summary["revenue"] / summary["revenue"].sum() * 100).round(1)
+    return summary
+
+
+def orders_by_supplier():
+    # we check how many orders and total units we have per supplier, and how many are still open
+    orders = list_orders()
+    summary = orders.groupby("supplier")["quantity"].agg(["count", "sum"])
+    summary.columns = ["orders", "total_qty"]
+    still_open = orders[(orders["status"] == "pending") | (orders["status"] == "shipped")]
+    summary["open_orders"] = still_open.groupby("supplier")["id"].count()
+    summary["open_orders"] = summary["open_orders"].fillna(0).astype(int)
+    return summary.reset_index()
