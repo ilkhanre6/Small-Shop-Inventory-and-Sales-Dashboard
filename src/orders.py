@@ -1,4 +1,6 @@
 # our supplier and order functions (Meryem)
+import os
+import matplotlib.pyplot as plt
 import pandas as pd
 
 from src.db import run_command, run_query
@@ -142,3 +144,45 @@ def orders_by_supplier():
     summary["open_orders"] = still_open.groupby("supplier")["id"].count()
     summary["open_orders"] = summary["open_orders"].fillna(0).astype(int)
     return summary.reset_index()
+
+
+def chart_revenue_by_category(path="static/charts/revenue_by_category.png"):
+    # we plot each of our categories' revenue, biggest first, with its share on top of each bar
+    summary = revenue_by_category()
+
+    fig, ax = plt.subplots(figsize=(10, 4))
+    ax.bar(summary["category"], summary["revenue"], color="#4C1D95")
+    for i, row in summary.iterrows():
+        ax.text(i, row["revenue"] + 200, f"{row['share']}%", ha="center")
+
+    ax.set_title("Revenue by category (Aug 15 - Dec 12, 2026)")
+    ax.set_xlabel("category")
+    ax.set_ylabel("revenue (TL)")
+    ax.set_ylim(0, summary["revenue"].max() * 1.15)
+
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    fig.savefig(path, dpi=150, bbox_inches="tight")
+    plt.close(fig)
+    return fig
+
+
+def chart_order_status(path="static/charts/order_status.png"):
+    # we count how many of our orders are in each status, ordered by how an order moves
+    orders = list_orders()
+    counts = orders["status"].value_counts()
+    counts = counts.reindex(STATUSES, fill_value=0)
+
+    fig, ax = plt.subplots(figsize=(6, 4))
+    ax.bar(counts.index, counts.values, color="#4C1D95")
+    for i, n in enumerate(counts.values):
+        ax.text(i, n + 0.1, str(n), ha="center")
+
+    ax.set_title("Supplier orders by status")
+    ax.set_xlabel("status")
+    ax.set_ylabel("number of orders")
+    ax.set_ylim(0, counts.max() + 1)
+
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    fig.savefig(path, dpi=150, bbox_inches="tight")
+    plt.close(fig)
+    return fig
