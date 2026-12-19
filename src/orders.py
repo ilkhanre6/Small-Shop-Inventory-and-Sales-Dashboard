@@ -1,22 +1,118 @@
-"""Supplier and order operations (Meryem)."""
-from src.db import get_connection
-from src.stock import update_stock
+# our supplier and order functions (Meryem)
+import pandas as pd
+
+from src.db import run_command, run_query
+from src.stock import list_categories, list_products, update_stock
+
+STATUSES = ["pending", "shipped", "received", "cancelled"]
+
+# info we keep for our suppliers: category, supplier name, email, lead time in days
+SUPPLIERS = [
+    ("Notebooks & Paper", "Anatolia Paper Co.", "orders@anatoliapaper.example", 3),
+    ("Pens & Pencils", "Aegean Pens", "sales@aegeanpens.example", 2),
+    ("Art Supplies", "Color Art Supply", "info@colorartsupply.example", 5),
+    ("Office Supplies", "Office Center", "orders@officecenter.example", 4),
+    ("Bags & Accessories", "Bag World", "wholesale@bagworld.example", 7),
+]
+
+# sample orders we add for testing: product name, quantity, status, order date
+SAMPLE_ORDERS = [
+    ("A4 Copy Paper (500 sheets)", 30, "received", "2026-09-01"),
+    ("Ballpoint Pen Blue", 50, "received", "2026-09-10"),
+    ("Colored Pencils Set (24)", 20, "received", "2026-09-19"),
+    ("Lined Notebook A5", 40, "received", "2026-09-28"),
+    ("Stapler", 10, "received", "2026-10-07"),
+    ("Backpack", 12, "received", "2026-10-16"),
+    ("Watercolor Set", 15, "pending", "2026-10-25"),
+    ("Glue Stick", 40, "pending", "2026-11-03"),
+    ("Eraser", 50, "shipped", "2026-11-12"),
+    ("Lunch Box", 10, "cancelled", "2026-11-21"),
+]
 
 
-def add_supplier(name, category_id, lead_time_days):
-    pass
+def add_supplier(name, email, category_id, lead_time_days):
+    q = "INSERT INTO suppliers (name, email, category_id, lead_time_days) VALUES (?, ?, ?, ?)"
+    return run_command(q, (name, email, category_id, lead_time_days))
 
 
-def create_order(product_id, supplier_id, quantity):
-    pass
+def list_suppliers():
+    q = """
+    SELECT s.id, s.name, s.email, c.name AS category, s.category_id, s.lead_time_days
+    FROM suppliers s
+    LEFT JOIN categories c ON c.id = s.category_id
+    ORDER BY s.id
+    """
+    return run_query(q)
+
+
+def create_order(product_id, supplier_id, quantity, order_date):
+    # our schema sets status to 'pending' by default when we create an order
+    q = "INSERT INTO orders (product_id, supplier_id, quantity, order_date) VALUES (?, ?, ?, ?)"
+    return run_command(q, (product_id, supplier_id, quantity, order_date))
+
+
+def list_orders():
+    q = """
+    SELECT o.id, o.order_date, p.name AS product, s.name AS supplier,
+           o.quantity, o.status, o.received_date
+    FROM orders o
+    JOIN products p ON p.id = o.product_id
+    JOIN suppliers s ON s.id = o.supplier_id
+    ORDER BY o.order_date DESC, o.id DESC
+    """
+    return run_query(q)
 
 
 def update_order_status(order_id, status):
-    """When status becomes 'received', call update_stock(product_id, +quantity)."""
-    pass
+    if status not in STATUSES:
+        raise ValueError("unknown status: " + status)
+
+    order = run_query("SELECT product_id, quantity, status FROM orders WHERE id = ?", (order_id,))
+    if len(order) == 0:
+        raise ValueError("no order with this id")
+    old_status = order.loc[0, "status"]
+    product_id = int(order.loc[0, "product_id"])
+    quantity = int(order.loc[0, "quantity"])
+
+    if status == "received" and old_status != "received":
+        # when an order arrives, we save today's date and add it to our stock
+        today = pd.Timestamp.today().strftime("%Y-%m-%d")
+        run_command("UPDATE orders SET status = ?, received_date = ? WHERE id = ?",
+                    (status, today, order_id))
+        update_stock(product_id, quantity)
+    else:
+        run_command("UPDATE orders SET status = ? WHERE id = ?", (status, order_id))
 
 
 def suggest_orders():
-    """Suggest orders from low stock and the forecasts table."""
+    # we will fill this later using our low stock products and forecasts table
     pass
 
+
+def seed_suppliers_and_orders():
+    # we add one supplier for each of our categories
+    categories = list_categories()
+    for category, name, email, lead_time in SUPPLIERS:
+        category_id = categories[categories["name"] == category]["id"].iloc[0]
+        add_supplier(name, email, int(category_id), lead_time)
+
+    products = list_products()
+    suppliers = list_suppliers()
+
+    for product_name, quantity, status, order_date in SAMPLE_ORDERS:
+        product = products[products["name"] == product_name].iloc[0]
+        supplier = suppliers[suppliers["category_id"] == product["category_id"]].iloc[0]
+
+        # for orders we already received, we calculate and save the arrival date
+        received_date = None
+        if status == "received":
+            arrived = pd.Timestamp(order_date) + pd.Timedelta(days=int(supplier["lead_time_days"]))
+            received_date = arrived.strftime("%Y-%m-%d")
+
+        # we use a direct INSERT instead of create_order so we don't change our stock
+        q = """
+        INSERT INTO orders (product_id, supplier_id, quantity, status, order_date, received_date)
+        VALUES (?, ?, ?, ?, ?, ?)
+        """
+        run_command(q, (int(product["id"]), int(supplier["id"]), quantity, status,
+                        order_date, received_date))
