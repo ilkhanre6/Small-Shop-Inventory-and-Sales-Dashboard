@@ -1,4 +1,6 @@
 # Selinay - sales functions and the fake sales data we use in our project
+import os
+import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from src.db import get_connection, run_command, run_query
@@ -105,3 +107,34 @@ def seed_sales():
     # append keeps our table, and index=False stops pandas from saving row numbers
     sales.to_sql("sales", con, if_exists="append", index=False)
     con.close()
+
+def chart_sales_trend(path="static/charts/sales_trend.png"):
+    # we plot weekly revenue and shade the two busy periods so the spikes are easy to spot
+    weekly = sales_totals("W")
+    # our data starts on Saturday Aug 15 and ends on Saturday Dec 12,
+    # so the first week (2 days) and last week (6 days) aren't full weeks; we leave them out
+    weekly = weekly.iloc[1:-1].copy()
+    # grab the first 10 chars (YYYY-MM-DD) from each period label to use as the x-axis date
+    weekly["week_start"] = pd.to_datetime(weekly["period"].str[:10])
+    fig, ax = plt.subplots(figsize=(9, 4))
+    ax.plot(weekly["week_start"], weekly["revenue"], marker="o", linewidth=2, color="#4C1D95")
+    # mark our back-to-school and exam week ranges in the background
+    ax.axvspan(pd.Timestamp("2026-09-01"), pd.Timestamp("2026-09-20"),
+               color="#F59E0B", alpha=0.15, label="back to school")
+    ax.axvspan(pd.Timestamp("2026-11-10"), pd.Timestamp("2026-11-25"),
+               color="#8892A4", alpha=0.2, label="exam weeks")
+    ax.set_title("Weekly revenue (full weeks only)")
+    ax.set_xlabel("week starting")
+    ax.set_ylabel("revenue (TL)")
+    # start y-axis at 0 and add a bit of space above our highest week
+    ax.set_ylim(0, weekly["revenue"].max() * 1.15)
+    ax.grid(alpha=0.3)
+    ax.legend(loc="upper right")
+    # slightly rotate date labels so they don't bump into each other
+    fig.autofmt_xdate()
+    # make sure static/charts/ exists, save the PNG, then close the figure
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    fig.savefig(path, dpi=150, bbox_inches="tight")
+    plt.close(fig)
+    # we close the figure and return it, so our Colab notebook shows it only once
+    return fig    
