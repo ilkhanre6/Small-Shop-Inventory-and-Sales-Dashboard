@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Suppliers{% endblock %}
+
+{% block content %}
+<h1>Suppliers</h1>
+
+<table>
+    <tr><th>Supplier</th><th>Email</th><th>Category</th><th>Lead time (days)</th></tr>
+    {% for s in suppliers %}
+    <tr>
+        <td>{{ s.name }}</td>
+        <td>{{ s.email }}</td>
+        <td>{{ s.category }}</td>
+        <td>{{ s.lead_time_days }}</td>
+    </tr>
+    {% endfor %}
+</table>
+
+<h2>Orders per supplier</h2>
+<table>
+    <tr><th>Supplier</th><th>Orders</th><th>Units ordered</th><th>Still open</th></tr>
+    {% for row in summary %}
+    <tr>
+        <td>{{ row.supplier }}</td>
+        <td>{{ row.orders }}</td>
+        <td>{{ row.total_qty }}</td>
+        <td>{{ row.open_orders }}</td>
+    </tr>
+    {% endfor %}
+</table>
+{% endblock %}

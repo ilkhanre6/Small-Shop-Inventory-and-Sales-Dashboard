@@ -27,6 +27,8 @@ app.secret_key = "se307-16-dev"
 # Selinay: sales history and forecasting pages
 
 # Meryem: supplier and purchase order pages
+from src.web_orders import order_pages
+app.register_blueprint(order_pages)
 
 
 @app.route("/")
