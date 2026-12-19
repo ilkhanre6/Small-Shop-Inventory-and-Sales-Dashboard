@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Stock{% endblock %}
+
+{% block content %}
+<h1>Stock</h1>
+
+<p><a class="button" href="/stock/excel">Download Excel report</a></p>
+
+{% if alerts %}
+<div class="alert">
+  <strong>Low stock</strong>
+  <ul>
+    {% for message in alerts %}
+    <li>{{ message }}</li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+
+<img class="chart" src="/static/charts/stock_levels.png?v={{ stamp }}" alt="Stock level of every product">
+
+<table>
+  <tr>
+    <th>Product</th><th>Category</th><th>Stock</th><th>Minimum</th>
+    <th>Stock value (TL)</th><th>Status</th>
+  </tr>
+  {% for p in products %}
+  {# low and empty products get the orange row #}
+  <tr class="{{ 'low' if p.status != 'ok' else '' }}">
+    <td>{{ p.name }}</td>
+    <td>{{ p.category }}</td>
+    <td>{{ p.stock_qty }}</td>
+    <td>{{ p.min_stock }}</td>
+    <td>{{ "{:,.2f}".format(p.stock_value) }}</td>
+    <td>{{ p.status }}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% endblock %}

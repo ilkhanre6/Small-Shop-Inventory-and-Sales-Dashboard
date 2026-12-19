@@ -23,6 +23,8 @@ app.secret_key = "se307-16-dev"
 
 # --- Team routes (to be added below) ---
 # Mihrimah: product and stock management pages
+from src.web_stock import stock_pages
+app.register_blueprint(stock_pages)
 
 # Selinay: sales history and forecasting pages
 
