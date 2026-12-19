@@ -23,7 +23,9 @@ def main():
     from src.stock import seed_categories_and_products
     seed_categories_and_products()
 
-    # Selinay: add sample sales history (to be added)
+    # Selinay: add sample sales history 
+    from src.sales import seed_sales
+    seed_sales()  # adds 120 days of fake sales for our project without touching stock
 
     # Meryem: add sample suppliers and orders (to be added)
 
