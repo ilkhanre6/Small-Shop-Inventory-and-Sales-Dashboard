@@ -1,17 +1,33 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <title>{% block title %}Shop Dashboard{% endblock %}</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <meta charset="utf-8">
+    {# each page fills in its own title block; otherwise we default to "Shop" #}
+    <title>{% block title %}Shop{% endblock %} Stationery Shop</title>
+    {# url_for builds the link to our shared CSS file in static/ #}
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
-  <nav>
-    <a href="/">Dashboard</a>
-    <!-- Links to Products, Sales, Forecast, Suppliers and Orders go here -->
-  </nav>
-  <main>
-    {% block content %}{% endblock %}
-  </main>
+    {# top navigation menu shared across all pages in our app #}
+    <nav>
+        <span class="brand">Stationery Shop</span>
+        <a href="/">Dashboard</a>
+        <a href="/products">Products</a>
+        <a href="/stock">Stock</a>
+        <a href="/sales">Sales</a>
+        <a href="/forecast">Forecast</a>
+        <a href="/suppliers">Suppliers</a>
+        <a href="/orders">Orders</a>
+    </nav>
+    <main>
+        {# show any one-time messages sent with flash(), like "Sold 2 x Scissors." #}
+        {% with messages = get_flashed_messages() %}
+            {% for message in messages %}
+                <p class="flash">{{ message }}</p>
+            {% endfor %}
+        {% endwith %}
+        {# child templates drop their own page content right here #}
+        {% block content %}{% endblock %}
+    </main>
 </body>
 </html>
