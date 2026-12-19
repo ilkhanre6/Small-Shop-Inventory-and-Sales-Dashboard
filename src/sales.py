@@ -28,8 +28,31 @@ def list_sales():
 
 
 def sales_totals(period="D"):
-    # we'll fill this in later to group sales by D (daily), W (weekly), or M (monthly)
-    pass
+    # we support D (daily), W (weekly), or M (monthly) totals; daily is our default
+    sales = list_sales()
+    # sale_date comes back as text from SQLite, so we convert it to datetime first
+    sales["sale_date"] = pd.to_datetime(sales["sale_date"])
+    # to_period groups each date into its day/week/month; astype(str) keeps labels clean for tables and charts
+    sales["period"] = sales["sale_date"].dt.to_period(period).astype(str)
+    # add up total units sold and total revenue for each period
+    totals = sales.groupby("period")[["quantity", "revenue"]].sum()
+    # move period back from the index into a normal column
+    return totals.reset_index()
+
+
+def daily_sales_rate():
+    # we calculate how many units of each product we sell per day on average
+    # (our forecast and Meryem's order suggestions will use this later)
+    sales = list_sales()
+    dates = pd.to_datetime(sales["sale_date"])
+    # we add 1 so both the first and last sale dates are counted (gives us 120 days with our seed data)
+    days = (dates.max() - dates.min()).days + 1
+    # group by id and name together so we keep both, then divide total units by day count
+    rate = sales.groupby(["product_id", "product"])["quantity"].sum() / days
+    # round to 2 decimals and put our fastest-selling items at the top
+    rate = rate.round(2).sort_values(ascending=False)
+    # turn the Series back into a DataFrame and name the average column per_day
+    return rate.reset_index(name="per_day")
 
 
 def forecast(product_id, days=14):
