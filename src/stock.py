@@ -1,23 +1,97 @@
-"""Product and stock operations (Mihrimah)."""
-from src.db import get_connection
+# Mihrimah's module: handles categories, products, stock updates, and initial sample data
+from src.db import run_command, run_query
+
+# Sample product list used to populate the database when running seed.py
+# Each tuple follows this order: (category_name, product_name, unit_cost, unit_price, stock_qty, min_stock)
+# Some items intentionally start below their min_stock so we can test the low-stock warning feature
+PRODUCTS = [
+    ("Notebooks & Paper", "A4 Copy Paper (500 sheets)", 95.0, 140.0, 40, 10),
+    ("Notebooks & Paper", "Lined Notebook A5", 18.0, 35.0, 85, 10),
+    ("Notebooks & Paper", "Spiral Notebook A4", 30.0, 55.0, 60, 10),
+    ("Notebooks & Paper", "Sticky Notes", 12.0, 25.0, 7, 10),        # low stock on purpose
+    ("Notebooks & Paper", "Graph Paper Pad", 20.0, 38.0, 35, 10),
+    ("Pens & Pencils", "Ballpoint Pen Blue", 4.0, 10.0, 110, 10),
+    ("Pens & Pencils", "Gel Pen Black", 8.0, 18.0, 8, 10),           # low stock on purpose
+    ("Pens & Pencils", "Pencil HB", 2.5, 6.0, 95, 10),
+    ("Pens & Pencils", "Highlighter Set", 25.0, 48.0, 30, 10),
+    ("Pens & Pencils", "Eraser", 3.0, 8.0, 3, 10),                   # low stock on purpose
+    ("Pens & Pencils", "Pencil Sharpener", 5.0, 12.0, 50, 10),
+    ("Art Supplies", "Colored Pencils Set (24)", 45.0, 85.0, 25, 10),
+    ("Art Supplies", "Watercolor Set", 60.0, 110.0, 6, 10),          # low stock on purpose
+    ("Art Supplies", "Sketchbook A4", 40.0, 75.0, 22, 10),
+    ("Art Supplies", "Paint Brush Set", 35.0, 65.0, 20, 10),
+    ("Art Supplies", "Modeling Clay", 20.0, 40.0, 45, 10),
+    ("Office Supplies", "Stapler", 45.0, 85.0, 21, 10),
+    ("Office Supplies", "Staples Box", 8.0, 18.0, 70, 10),
+    ("Office Supplies", "Scissors", 20.0, 40.0, 33, 10),
+    ("Office Supplies", "Glue Stick", 6.0, 14.0, 1, 10),             # low stock on purpose
+    ("Office Supplies", "Plastic Folder", 5.0, 12.0, 90, 10),
+    ("Office Supplies", "Calculator", 90.0, 160.0, 24, 10),
+    ("Bags & Accessories", "Backpack", 350.0, 600.0, 15, 5),
+    ("Bags & Accessories", "Pencil Case", 40.0, 80.0, 4, 5),         # low stock on purpose
+    ("Bags & Accessories", "Lunch Box", 60.0, 110.0, 18, 5),
+    ("Bags & Accessories", "Water Bottle", 50.0, 95.0, 26, 5),
+]
 
 
 def add_category(name):
-    pass
+    # Insert a new category into the categories table and return its newly generated ID
+    # Note: (name,) has a trailing comma because Python needs it to recognize a 1-item tuple
+    return run_command("INSERT INTO categories (name) VALUES (?)", (name,))
+
+
+def list_categories():
+    # Fetch all categories sorted by ID and return them as a pandas DataFrame
+    return run_query("SELECT id, name FROM categories ORDER BY id")
 
 
 def add_product(name, category_id, unit_cost, unit_price, stock_qty, min_stock):
-    pass
+    # Insert a new product linked to an existing category_id, then return the new product's ID
+    q = """
+    INSERT INTO products (name, category_id, unit_cost, unit_price, stock_qty, min_stock)
+    VALUES (?, ?, ?, ?, ?, ?)
+    """
+    return run_command(q, (name, category_id, unit_cost, unit_price, stock_qty, min_stock))
 
 
 def list_products():
-    pass
+    # Fetch all products along with their category names as a pandas DataFrame
+    # We JOIN products (p) with categories (c) so we can display the readable category name instead of just category_id
+    q = """
+    SELECT p.id, p.name, c.name AS category, p.category_id,
+           p.unit_cost, p.unit_price, p.stock_qty, p.min_stock
+    FROM products p
+    JOIN categories c ON c.id = p.category_id
+    ORDER BY p.id
+    """
+    return run_query(q)
 
 
 def update_stock(product_id, change):
-    """Change stock_qty by change: negative for a sale, positive when an order is received."""
-    pass
+    # Adjust a product's stock level by adding 'change' to the current stock_qty
+    # Pass a negative number when items are sold (e.g., -3) and a positive number when restocking (e.g., +20)
+    q = "UPDATE products SET stock_qty = stock_qty + ? WHERE id = ?"
+    run_command(q, (change, product_id))
 
 
 def low_stock_products():
-    pass
+    # Load all products into a DataFrame and filter out the ones where stock dropped below min_stock
+    products = list_products()
+    low = products[products["stock_qty"] < products["min_stock"]]
+
+    # Return only the essential columns needed to see which items need to be reordered
+    return low[["id", "name", "category_id", "stock_qty", "min_stock"]]
+
+
+def seed_categories_and_products():
+    # Step 1: Loop through PRODUCTS and insert each unique category name only once
+    # We store {category_name: category_id} in a dictionary so we can link products to the right ID below
+    category_ids = {}
+    for row in PRODUCTS:
+        category = row[0]
+        if category not in category_ids:
+            category_ids[category] = add_category(category)
+
+    # Step 2: Unpack each product tuple and insert it into the products table using its saved category ID
+    for category, name, unit_cost, unit_price, stock_qty, min_stock in PRODUCTS:
+        add_product(name, category_ids[category], unit_cost, unit_price, stock_qty, min_stock)
