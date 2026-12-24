@@ -190,12 +190,12 @@ def chart_sales_trend(path="static/charts/sales_trend.png"):
     # grab the first 10 chars (YYYY-MM-DD) from each period label to use as the x-axis date
     weekly["week_start"] = pd.to_datetime(weekly["period"].str[:10])
     fig, ax = plt.subplots(figsize=(9, 4))
-    ax.plot(weekly["week_start"], weekly["revenue"], marker="o", linewidth=2, color="#4C1D95")
+    ax.plot(weekly["week_start"], weekly["revenue"], marker="o", linewidth=2, color="#4F46E5")
     # mark our back-to-school and exam week ranges in the background
     ax.axvspan(pd.Timestamp("2026-09-01"), pd.Timestamp("2026-09-20"),
                color="#F59E0B", alpha=0.15, label="back to school")
     ax.axvspan(pd.Timestamp("2026-11-10"), pd.Timestamp("2026-11-25"),
-               color="#8892A4", alpha=0.2, label="exam weeks")
+               color="#94A3B8", alpha=0.2, label="exam weeks")
     ax.set_title("Weekly revenue (full weeks only)")
     ax.set_xlabel("week starting")
     ax.set_ylabel("revenue (TL)")
@@ -221,16 +221,16 @@ def chart_forecast(product_id=8, path="static/charts/forecast.png"):
     name = products[products["id"] == product_id]["name"].iloc[0]
     recent = daily.tail(42)  # 42 days = last 6 weeks
     fig, ax = plt.subplots(figsize=(9, 4))
-    ax.plot(recent.index, recent.values, color="#8892A4", marker="o",
+    ax.plot(recent.index, recent.values, color="#94A3B8", marker="o",
             markersize=3, label="actual")
     ax.plot(result["date"], result["moving_average"], color="#F59E0B",
             linewidth=2,
             label=f"moving average (MAE {errors['moving_average']})")
-    ax.plot(result["date"], result["linear_regression"], color="#4C1D95",
+    ax.plot(result["date"], result["linear_regression"], color="#4F46E5",
             linewidth=2,
             label=f"linear regression (MAE {errors['linear_regression']})")
     # dashed line marks where our 14-day test window starts
-    ax.axvline(result["date"].iloc[0], color="black", linestyle="--",
+    ax.axvline(result["date"].iloc[0], color="#0F172A", linestyle="--",
                linewidth=1)
     ax.set_title(f"{name}: forecast vs actual sales in the last 14 days")
     ax.set_xlabel("date")
