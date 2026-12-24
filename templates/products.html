@@ -1,61 +1,87 @@
-{# Inherit the shared layout (navbar, CSS, flash messages) from base.html #}
+{# Products page: lets users add new products and quickly edit or delete existing ones #}
+{# Inherit the shared page layout (navbar, CSS, flash messages) from base.html #}
 {% extends "base.html" %}
 
-{# Set the browser tab title for the products page #}
+{# Fill in the page title, main header, and subtitle slots defined in base.html #}
 {% block title %}Products{% endblock %}
+{% block heading %}Products{% endblock %}
+{% block subtitle %}Add new products and keep prices and minimum stock up to date.{% endblock %}
 
 {% block content %}
-<h1>Products</h1>
-
-{# Form section for adding a brand new product to the database #}
+{# Top form box for adding a brand new product to the database #}
 <div class="box">
   <h2>Add a product</h2>
-  {# Submits the form data via POST to the /products/add route in stock_pages #}
+  {# Each input's "name" attribute must exactly match the keys read in web_stock.py (request.form[...]) #}
   <form method="post" action="/products/add">
-    <input name="name" placeholder="name" required>
+    <div class="field is-wide">
+      <label for="name">Name</label>
+      <input id="name" name="name" placeholder="e.g. Gel pen blue" required>
+    </div>
 
     {# Dropdown menu populated dynamically with all categories from the database #}
-    <select name="category_id">
-      {% for c in categories %}
-      <option value="{{ c.id }}">{{ c.name }}</option>
-      {% endfor %}
-    </select>
+    <div class="field">
+      <label for="category_id">Category</label>
+      <select id="category_id" name="category_id">
+        {% for c in categories %}
+        <option value="{{ c.id }}">{{ c.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
 
-    {# step="0.01" allows decimal prices/costs (like 12.50), while min="0" prevents negative numbers #}
-    <input name="unit_cost" type="number" step="0.01" min="0" placeholder="cost" required>
-    <input name="unit_price" type="number" step="0.01" min="0" placeholder="price" required>
-    <input name="stock_qty" type="number" min="0" placeholder="stock" required>
-    <input name="min_stock" type="number" min="0" placeholder="minimum" required>
-    <button>Add</button>
+    {# step="0.01" lets users enter decimal prices (like 12.50), while min="0" blocks negative numbers #}
+    <div class="field">
+      <label for="unit_cost">Cost (TL)</label>
+      <input id="unit_cost" name="unit_cost" type="number" step="0.01" min="0" required>
+    </div>
+    <div class="field">
+      <label for="unit_price">Price (TL)</label>
+      <input id="unit_price" name="unit_price" type="number" step="0.01" min="0" required>
+    </div>
+    <div class="field">
+      <label for="stock_qty">Stock</label>
+      <input id="stock_qty" name="stock_qty" type="number" min="0" required>
+    </div>
+    <div class="field">
+      <label for="min_stock">Minimum</label>
+      <input id="min_stock" name="min_stock" type="number" min="0" required>
+    </div>
+
+    <button><i data-lucide="plus"></i>Add product</button>
   </form>
 </div>
 
-{# Table listing all existing products with inline edit and delete controls #}
+<div class="section-title">
+  <h2>All products</h2>
+</div>
+
+{# Table displaying every product in the catalogue along with inline edit and delete forms #}
 <table>
   <tr>
     <th>Product</th><th>Category</th><th>Cost (TL)</th><th>Stock</th>
     <th>Price (TL) and minimum stock</th><th></th>
   </tr>
 
-  {# Loop through every product dictionary passed from Flask #}
+  {# Loop through each product dictionary passed from Flask #}
   {% for p in products %}
   <tr>
-    <td>{{ p.name }}</td>
+    <td><strong>{{ p.name }}</strong></td>
     <td>{{ p.category }}</td>
     <td>{{ p.unit_cost }}</td>
     <td>{{ p.stock_qty }}</td>
     <td>
-      {# Inline form to quickly update this product's selling price and minimum stock level #}
+      {# Inline POST form to update this product's selling price and minimum stock level #}
+      {# aria-label improves accessibility for screen readers since these compact inputs don't have visible <label> tags #}
       <form class="inline" method="post" action="/products/{{ p.id }}/edit">
-        <input name="unit_price" type="number" step="0.01" min="0" value="{{ p.unit_price }}" required>
-        <input name="min_stock" type="number" min="0" value="{{ p.min_stock }}" required>
-        <button>Save</button>
+        <input name="unit_price" type="number" step="0.01" min="0" value="{{ p.unit_price }}" aria-label="Price of {{ p.name }}" required>
+        <input name="min_stock" type="number" min="0" value="{{ p.min_stock }}" aria-label="Minimum stock of {{ p.name }}" required>
+        <button class="btn-secondary">Save</button>
       </form>
     </td>
     <td>
-      {# Separate POST form for deleting this product (only works if it has no sales or orders) #}
+      {# Separate POST form to delete this product (backend blocks deletion if it has past sales or orders) #}
+      {# data-confirm tells app.js to pop up a confirmation dialog before actually submitting the form #}
       <form class="inline" method="post" action="/products/{{ p.id }}/delete">
-        <button class="danger">Delete</button>
+        <button class="danger" data-confirm="Delete {{ p.name }}? This cannot be undone."><i data-lucide="trash-2"></i>Delete</button>
       </form>
     </td>
   </tr>
