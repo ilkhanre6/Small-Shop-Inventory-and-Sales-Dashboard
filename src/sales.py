@@ -79,13 +79,13 @@ def moving_average_forecast(daily, days):
 def regression_forecast(daily, days):
     # we fit a linear regression using day number (trend) and whether it's a weekend (0 or 1)
     X = pd.DataFrame({"day": range(len(daily)),
-                      "weekend": (daily.index.dayofweek >= 5).astype(int)})
+                      "weekend": (daily.index.day_of_week >= 5).astype(int)})
     model = LinearRegression()
     model.fit(X, daily.values)
     future_dates = pd.date_range(daily.index[-1] + pd.Timedelta(days=1),
                                  periods=days, freq="D")
     future = pd.DataFrame({"day": range(len(daily), len(daily) + days),
-                           "weekend": (future_dates.dayofweek >= 5).astype(int)})
+                           "weekend": (future_dates.day_of_week >= 5).astype(int)})
     # clip at 0 because we can't predict negative sales
     return model.predict(future).clip(0)
 
@@ -147,7 +147,7 @@ def seed_sales():
         # on busier days we bump up the chance of a sale
         # separate ifs let the boosts stack (for example, a weekend in September)
         busy = 1.0
-        if day.dayofweek >= 5:  # 5 = Saturday, 6 = Sunday
+        if day.day_of_week >= 5:  # 5 = Saturday, 6 = Sunday
             busy = busy * 1.2
         if day.month == 9 and day.day <= 20:  # back to school
             busy = busy * 2.0
