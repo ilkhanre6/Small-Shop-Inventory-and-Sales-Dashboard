@@ -1,14 +1,53 @@
+{# our suppliers and how many orders each one has #}
 {% extends "base.html" %}
+
 {% block title %}Suppliers{% endblock %}
+{% block heading %}Suppliers{% endblock %}
+{% block subtitle %}Who we buy from and how fast they deliver.{% endblock %}
+{% block actions %}
+<a class="btn btn-secondary" href="/orders"><i data-lucide="clipboard-list"></i>Open orders page</a>
+{% endblock %}
 
 {% block content %}
-<h1>Suppliers</h1>
+{# the numbers are added up from the two tables below #}
+<div class="kpi-grid is-three">
+    <div class="kpi">
+        <div class="kpi-top">
+            <span class="kpi-label">Suppliers</span>
+            <span class="kpi-icon"><i data-lucide="truck"></i></span>
+        </div>
+        <span class="kpi-value" data-count>{{ suppliers | length }}</span>
+        <span class="kpi-hint">we work with</span>
+    </div>
+
+    <div class="kpi is-info">
+        <div class="kpi-top">
+            <span class="kpi-label">Units ordered</span>
+            <span class="kpi-icon"><i data-lucide="boxes"></i></span>
+        </div>
+        <span class="kpi-value" data-count>{{ "{:,}".format(summary | sum(attribute="total_qty")) }}</span>
+        <span class="kpi-hint">in {{ summary | sum(attribute="orders") }} orders</span>
+    </div>
+
+    <div class="kpi is-warning">
+        <div class="kpi-top">
+            <span class="kpi-label">Still open</span>
+            <span class="kpi-icon"><i data-lucide="clock"></i></span>
+        </div>
+        <span class="kpi-value" data-count>{{ summary | sum(attribute="open_orders") }}</span>
+        <span class="kpi-hint">orders pending or shipped</span>
+    </div>
+</div>
+
+<div class="section-title">
+    <h2>All suppliers</h2>
+</div>
 
 <table>
     <tr><th>Supplier</th><th>Email</th><th>Category</th><th>Lead time (days)</th></tr>
     {% for s in suppliers %}
     <tr>
-        <td>{{ s.name }}</td>
+        <td><strong>{{ s.name }}</strong></td>
         <td>{{ s.email }}</td>
         <td>{{ s.category }}</td>
         <td>{{ s.lead_time_days }}</td>
@@ -16,12 +55,15 @@
     {% endfor %}
 </table>
 
-<h2>Orders per supplier</h2>
+<div class="section-title">
+    <h2>Orders per supplier</h2>
+</div>
+
 <table>
     <tr><th>Supplier</th><th>Orders</th><th>Units ordered</th><th>Still open</th></tr>
     {% for row in summary %}
     <tr>
-        <td>{{ row.supplier }}</td>
+        <td><strong>{{ row.supplier }}</strong></td>
         <td>{{ row.orders }}</td>
         <td>{{ row.total_qty }}</td>
         <td>{{ row.open_orders }}</td>
