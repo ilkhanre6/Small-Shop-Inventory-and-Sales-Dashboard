@@ -1,33 +1,135 @@
+{# Selinay - shared base layout with our sidebar menu, theme toggle, and page blocks #}
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8">
-    {# each page fills in its own title block; otherwise we default to "Shop" #}
-    <title>{% block title %}Shop{% endblock %} Stationery Shop</title>
-    {# url_for builds the link to our shared CSS file in static/ #}
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    {# each page sets its own title block; otherwise we default to "Shop" #}
+    <title>{% block title %}Shop{% endblock %} · Stationery Shop</title>
+
+    {# apply light/dark mode and sidebar width before the page draws so nothing flashes #}
+    <script>
+        try {
+            // fall back to the OS theme if we haven't saved a choice in localStorage yet
+            var savedTheme = localStorage.getItem("theme");
+            var prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+            document.documentElement.setAttribute("data-theme", savedTheme || (prefersDark ? "dark" : "light"));
+            if (localStorage.getItem("sidebar") === "collapsed") {
+                document.documentElement.classList.add("sidebar-collapsed");
+            }
+        } catch (e) {} // ignore storage errors if localStorage is blocked
+    </script>
+
+    {# load Plus Jakarta Sans from Google Fonts; our CSS falls back to system fonts when offline #}
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+
+    {# link our shared stylesheet inside static/ #}
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
-    {# top navigation menu shared across all pages in our app #}
-    <nav>
-        <span class="brand">Stationery Shop</span>
-        <a href="/">Dashboard</a>
-        <a href="/products">Products</a>
-        <a href="/stock">Stock</a>
-        <a href="/sales">Sales</a>
-        <a href="/forecast">Forecast</a>
-        <a href="/suppliers">Suppliers</a>
-        <a href="/orders">Orders</a>
-    </nav>
-    <main>
-        {# show any one-time messages sent with flash(), like "Sold 2 x Scissors." #}
-        {% with messages = get_flashed_messages() %}
-            {% for message in messages %}
-                <p class="flash">{{ message }}</p>
-            {% endfor %}
-        {% endwith %}
-        {# child templates drop their own page content right here #}
-        {% block content %}{% endblock %}
-    </main>
+    {# our menu entries as (url path, label, Lucide icon name) #}
+    {% set nav_items = [
+        ("/", "Dashboard", "layout-dashboard"),
+        ("/products", "Products", "package"),
+        ("/stock", "Stock", "boxes"),
+        ("/sales", "Sales", "shopping-cart"),
+        ("/forecast", "Forecast", "chart-line"),
+        ("/suppliers", "Suppliers", "truck"),
+        ("/orders", "Orders", "clipboard-list"),
+    ] %}
+
+    <div class="app">
+        <aside class="sidebar" id="sidebar">
+            {# brand header links back to our dashboard #}
+            <a class="brand" href="/">
+                <span class="brand-logo"><i data-lucide="pencil-ruler"></i></span>
+                <span class="brand-text">
+                    <strong>Stationery Shop</strong>
+                    <small>Inventory &amp; sales</small>
+                </span>
+            </a>
+
+            <p class="nav-title">Menu</p>
+            <nav class="nav" aria-label="Main menu">
+                {% for href, label, icon in nav_items %}
+                {# only match "/" exactly for Dashboard; for other tabs, also highlight sub-pages #}
+                {% set active = request.path == href if href == "/" else request.path.startswith(href) %}
+                <a href="{{ href }}" class="nav-link{{ ' is-active' if active }}" title="{{ label }}"
+                   {% if active %}aria-current="page"{% endif %}>
+                    <i data-lucide="{{ icon }}"></i>
+                    <span class="nav-label">{{ label }}</span>
+                </a>
+                {% endfor %}
+            </nav>
+
+            {# bottom sidebar controls; CSS shows .when-light or .when-dark based on data-theme #}
+            <div class="sidebar-footer">
+                <button type="button" class="sidebar-button" data-theme-toggle title="Switch light or dark mode">
+                    <span class="when-light"><i data-lucide="moon"></i><span class="nav-label">Dark mode</span></span>
+                    <span class="when-dark"><i data-lucide="sun"></i><span class="nav-label">Light mode</span></span>
+                </button>
+                <button type="button" class="sidebar-button" data-sidebar-toggle title="Collapse menu">
+                    <i data-lucide="panel-left-close"></i>
+                    <span class="nav-label">Collapse menu</span>
+                </button>
+            </div>
+        </aside>
+
+        {# dark overlay behind the sidebar on small screens #}
+        <div class="sidebar-backdrop" data-menu-close></div>
+
+        <div class="main-column">
+            {# top bar only appears on small screens where our sidebar is tucked away #}
+            <header class="topbar">
+                <button type="button" class="icon-btn" data-menu-open aria-label="Open menu">
+                    <i data-lucide="menu"></i>
+                </button>
+                <span class="topbar-title">Stationery Shop</span>
+                <button type="button" class="icon-btn" data-theme-toggle aria-label="Switch light or dark mode">
+                    <span class="when-light"><i data-lucide="moon"></i></span>
+                    <span class="when-dark"><i data-lucide="sun"></i></span>
+                </button>
+            </header>
+
+            <main class="content">
+                {# pages fill heading, subtitle, and actions; the header hides itself when heading is empty #}
+                <header class="page-header">
+                    <div class="page-heading">
+                        <h1>{% block heading %}{% endblock %}</h1>
+                        <p class="page-subtitle">{% block subtitle %}{% endblock %}</p>
+                    </div>
+                    <div class="page-actions">{% block actions %}{% endblock %}</div>
+                </header>
+
+                {# one-time messages sent with Flask flash(), e.g. "Sold 2 x Scissors." #}
+                {% with messages = get_flashed_messages() %}
+                {% if messages %}
+                <div class="flash-stack">
+                    {% for message in messages %}
+                    <div class="flash" role="status">
+                        <i data-lucide="info" class="flash-icon"></i>
+                        <span class="flash-text">{{ message }}</span>
+                        <button type="button" class="icon-btn flash-close" aria-label="Close message">
+                            <i data-lucide="x"></i>
+                        </button>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+                {% endwith %}
+
+                {# child templates drop their own main content here #}
+                {% block content %}{% endblock %}
+            </main>
+        </div>
+    </div>
+
+    {# load Lucide icons from CDN, then our own script for menus, theme switching, tables, and messages #}
+    <script src="https://cdn.jsdelivr.net/npm/lucide@1.96.0/dist/umd/lucide.min.js"></script>
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
+    {# optional block in case a specific page needs extra JS #}
+    {% block scripts %}{% endblock %}
 </body>
 </html>
