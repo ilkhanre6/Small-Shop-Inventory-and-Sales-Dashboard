@@ -152,8 +152,8 @@ def chart_stock_levels(path="static/charts/stock_levels.png"):
     # Sort by stock_qty ascending so the lowest-stock items appear at the bottom (or top depending on view) cleanly
     status = stock_status().sort_values("stock_qty")
 
-    # Color each bar: purple (#4C1D95) if stock is "ok", orange (#F59E0B) if it is "low" or "out"
-    colors = np.where(status["status"] == "ok", "#4C1D95", "#F59E0B")
+     # Color each bar: indigo (#4F46E5) if stock is "ok", orange (#F59E0B) if it is "low" or "out"
+    colors = np.where(status["status"] == "ok", "#4F46E5", "#F59E0B")
 
     # Set up the figure size (width=8, height=7 inches) so all product names have room to breathe
     fig, ax = plt.subplots(figsize=(8, 7))
@@ -163,7 +163,7 @@ def chart_stock_levels(path="static/charts/stock_levels.png"):
 
     # Overlay black diamond markers ("D") to show where each product's minimum stock threshold is
     ax.scatter(status["min_stock"], status["name"], marker="D", s=30,
-               color="black", edgecolors="white", label="minimum stock")
+             color="#0F172A"  , edgecolors="white", label="minimum stock")
 
     # Add chart title, axis labels, start x-axis at 0, and show the legend for the diamond markers
     ax.set_title("Stock level of every product (orange = below minimum)")
@@ -189,7 +189,7 @@ def chart_top_sellers(path="static/charts/top_sellers.png"):
     top = top_sellers(10).sort_values("quantity")
 
     fig, ax = plt.subplots(figsize=(8, 4.5))
-    ax.barh(top["name"], top["quantity"], color="#4C1D95")
+    ax.barh(top["name"], top["quantity"], color="#4F46E5")
 
     # Write the exact unit count right next to the end of each bar so the reader doesn't have to guess
     for i, qty in enumerate(top["quantity"]):
