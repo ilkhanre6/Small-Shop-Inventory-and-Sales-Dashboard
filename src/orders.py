@@ -184,7 +184,7 @@ def chart_revenue_by_category(path="static/charts/revenue_by_category.png"):
     summary = revenue_by_category()
 
     fig, ax = plt.subplots(figsize=(10, 4))
-    ax.bar(summary["category"], summary["revenue"], color="#4C1D95")
+    ax.bar(summary["category"], summary["revenue"], color="#4F46E5")
     for i, row in summary.iterrows():
         ax.text(i, row["revenue"] + 200, f"{row['share']}%", ha="center")
 
@@ -206,7 +206,7 @@ def chart_order_status(path="static/charts/order_status.png"):
     counts = counts.reindex(STATUSES, fill_value=0)
 
     fig, ax = plt.subplots(figsize=(6, 4))
-    ax.bar(counts.index, counts.values, color="#4C1D95")
+    ax.bar(counts.index, counts.values, color="#4F46E5")
     for i, n in enumerate(counts.values):
         ax.text(i, n + 0.1, str(n), ha="center")
 
