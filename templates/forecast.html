@@ -1,27 +1,58 @@
+{# Selinay - our product forecast page with MAE cards, chart, and a 14-day table #}
 {% extends "base.html" %}
+
+{# fill in the page header slots from base.html #}
 {% block title %}Forecast{% endblock %}
+{% block heading %}Sales forecast{% endblock %}
+{% block subtitle %}Expected sales for the next 14 days with two methods.{% endblock %}
+
 {% block content %}
-<h1>Sales forecast</h1>
-{# we use a GET form here so choosing a product updates the URL to ?product_id=... and stays shareable #}
-<form method="get" action="/forecast">
-    <select name="product_id">
-        {% for p in products %}
-        {# keep the currently selected product highlighted after the page reloads #}
-        <option value="{{ p.id }}" {{ "selected" if p.id == product_id else "" }}>{{ p.name }}</option>
-        {% endfor %}
-    </select>
-    <button>Show forecast</button>
-</form>
-{# compare both methods using their 14-day backtest MAE #}
-<p>
-    Average miss over the last 14 days (MAE, units per day):
-    moving average <strong>{{ errors.moving_average }}</strong>,
-    linear regression <strong>{{ errors.linear_regression }}</strong>.
-</p>
+<div class="box">
+    {# we use a GET form here so choosing a product updates the URL to ?product_id=... and stays shareable #}
+    <form method="get" action="/forecast">
+        <div class="field is-wide">
+            <label for="product_id">Product</label>
+            <select id="product_id" name="product_id">
+                {% for p in products %}
+                {# keep the currently selected product highlighted after the page reloads #}
+                <option value="{{ p.id }}" {{ "selected" if p.id == product_id else "" }}>{{ p.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <button><i data-lucide="chart-line"></i>Show forecast</button>
+    </form>
+</div>
+
+{# compare both methods using their 14-day backtest MAE; a smaller miss is better #}
+<div class="kpi-grid">
+    {# is-warning gives moving average a separate accent so it stands apart from linear regression #}
+    <div class="kpi is-warning">
+        <div class="kpi-top">
+            <span class="kpi-label">Moving average</span>
+            <span class="kpi-icon"><i data-lucide="activity"></i></span>
+        </div>
+        <span class="kpi-value">{{ errors.moving_average }}</span>
+        <span class="kpi-hint">average miss (MAE), units per day</span>
+    </div>
+
+    <div class="kpi">
+        <div class="kpi-top">
+            <span class="kpi-label">Linear regression</span>
+            <span class="kpi-icon"><i data-lucide="trending-up"></i></span>
+        </div>
+        <span class="kpi-value">{{ errors.linear_regression }}</span>
+        <span class="kpi-hint">average miss (MAE), units per day</span>
+    </div>
+</div>
+
 {# ?v={{ stamp }} stops the browser from showing an old cached chart image #}
 <img class="chart" src="/static/charts/forecast.png?v={{ stamp }}" alt="Forecast vs actual sales">
-<h2>Next 14 days</h2>
-{# show our 14-day predictions for both methods side by side #}
+
+<div class="section-title">
+    <h2>Next 14 days</h2>
+</div>
+
+{# show our 14-day predictions side by side; app.js wraps this table and adds search since it has more than 6 rows #}
 <table>
     <tr>
         <th>Date</th>

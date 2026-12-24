@@ -1,24 +1,48 @@
+{# Selinay - our sales entry form and the latest 50 sales table #}
 {% extends "base.html" %}
+
+{# fill the page header slots from base.html and add a shortcut to our forecast page #}
 {% block title %}Sales{% endblock %}
+{% block heading %}Sales{% endblock %}
+{% block subtitle %}Record a sale and look back at the latest ones.{% endblock %}
+{% block actions %}
+<a class="btn btn-secondary" href="/forecast"><i data-lucide="chart-line"></i>Sales forecast</a>
+{% endblock %}
+
 {% block content %}
-<h1>Sales</h1>
 <div class="box">
     <h2>New sale</h2>
+    <p class="box-hint">The stock of the product goes down when the sale is saved.</p>
     {# POST form because adding a sale changes our database #}
     <form method="post" action="/sales/add">
-        <select name="product_id">
-            {# show price and current stock in each option so we know what's available #}
-            {% for p in products %}
-            <option value="{{ p.id }}">{{ p.name }} ({{ p.unit_price }} TL, {{ p.stock_qty }} in stock)</option>
-            {% endfor %}
-        </select>
-        <input name="quantity" type="number" min="1" value="1" required>
-        <input name="sale_date" type="date" value="{{ today }}" required>
-        <button>Save sale</button>
+        <div class="field is-wide">
+            <label for="product_id">Product</label>
+            <select id="product_id" name="product_id">
+                {# show price and current stock in each option so we know what's available #}
+                {% for p in products %}
+                <option value="{{ p.id }}">{{ p.name }} ({{ p.unit_price }} TL, {{ p.stock_qty }} in stock)</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="field">
+            <label for="quantity">Quantity</label>
+            {# min="1" stops zero or negative quantities on the form side too #}
+            <input id="quantity" name="quantity" type="number" min="1" value="1" required>
+        </div>
+        <div class="field">
+            <label for="sale_date">Date</label>
+            {# prefill today's date from our /sales route #}
+            <input id="sale_date" name="sale_date" type="date" value="{{ today }}" required>
+        </div>
+        <button><i data-lucide="check"></i>Save sale</button>
     </form>
 </div>
-<h2>Latest 50 sales</h2>
-{# display the 50 most recent sales passed from our /sales route #}
+
+<div class="section-title">
+    <h2>Latest 50 sales</h2>
+</div>
+
+{# our 50 newest sales from /sales; app.js wraps this table and adds the search box #}
 <table>
     <tr>
         <th>Date</th>
@@ -30,7 +54,7 @@
     {% for s in sales %}
     <tr>
         <td>{{ s.sale_date }}</td>
-        <td>{{ s.product }}</td>
+        <td><strong>{{ s.product }}</strong></td>
         <td>{{ s.quantity }}</td>
         <td>{{ s.unit_price }}</td>
         <td>{{ s.revenue }}</td>
