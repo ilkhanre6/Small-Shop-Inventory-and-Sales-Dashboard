@@ -1,4 +1,8 @@
 # Mihrimah's tests: automated pytest checks for products, stock logic, and the /stock web page
+import pandas as pd
+
+from src.export import export_to_excel
+
 from src.stock import (add_product, delete_product, list_categories, list_products,
                        stock_status, update_stock)
 
@@ -50,3 +54,13 @@ def test_stock_page_opens(client):
 
     # Check that the "Low stock" alert text shows up in the returned HTML (response.data is in bytes, so we use b"...")
     assert b"Low stock" in response.data
+
+
+    # Write the report into pytest's temporary folder (tmp_path) so the real exports/ folder is not touched
+
+def test_export_creates_excel_with_four_sheets(shop_db, tmp_path):
+    # write the report into the temporary test folder, not exports/
+    path = export_to_excel(str(tmp_path / "report.xlsx"))
+    with pd.ExcelFile(path) as book:
+        assert book.sheet_names == ["Stock", "Low stock", "Monthly sales", "Orders"]
+        assert len(pd.read_excel(book, sheet_name="Low stock")) == 6
